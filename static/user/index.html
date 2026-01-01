@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Troubleshoot Bot - Technical Support</title>
+    <!-- Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 900px;
+            height: 92vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 2rem 1.5rem;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .chat-header p {
+            opacity: 0.95;
+            font-size: 0.95rem;
+            font-weight: 400;
+        }
+
+        .admin-link {
+            position: absolute;
+            top: 1.5rem;
+            right: 2rem;
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+            text-decoration: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .admin-link:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 1.2rem 1.5rem;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            word-wrap: break-word;
+            animation: messageSlideIn 0.4s ease-out;
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background: white;
+            color: #2c3e50;
+            border: 1px solid #e8e8e8;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            position: relative;
+            margin-left: 45px;
+        }
+
+        .message.assistant::before {
+            content: "🤖";
+            position: absolute;
+            left: -45px;
+            top: 0;
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.system {
+            align-self: center;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            color: #1565c0;
+            font-style: italic;
+            text-align: center;
+            border-radius: 20px;
+            max-width: 90%;
+            border: 1px solid #90caf9;
+        }
+
+        /* Markdown content styling */
+        .message-content {
+            line-height: 1.6;
+        }
+
+        .message-content h1,
+        .message-content h2,
+        .message-content h3,
+        .message-content h4 {
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+        }
+
+        .message-content h1 { 
+            font-size: 1.5rem; 
+            border-bottom: 2px solid #667eea; 
+            padding-bottom: 0.5rem;
+            color: #667eea;
+        }
+        .message-content h2 { 
+            font-size: 1.3rem; 
+            color: #764ba2;
+        }
+        .message-content h3 { 
+            font-size: 1.1rem;
+            color: #5a67d8;
+        }
+
+        .message-content p {
+            margin: 0.75rem 0;
+        }
+
+        .message-content ul,
+        .message-content ol {
+            margin: 0.75rem 0;
+            padding-left: 1.8rem;
+        }
+
+        .message-content li {
+            margin: 0.5rem 0;
+        }
+
+        .message-content strong {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .message-content em {
+            font-style: italic;
+            color: #666;
+        }
+
+        .message-content code {
+            background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #7c3aed;
+            border: 1px solid #ddd6fe;
+        }
+
+        .message-content pre {
+            background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+            color: #f8f8f2;
+            padding: 1.5rem;
+            border-radius: 12px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            border: 1px solid #404040;
+        }
+
+        .message-content pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+            border: none;
+        }
+
+        .message-content blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 1.2rem;
+            margin: 1rem 0;
+            color: #666;
+            font-style: italic;
+            background: #f8f9fa;
+            padding: 1rem 1rem 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .message-content a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .message-content a:hover {
+            text-decoration: underline;
+            color: #764ba2;
+        }
+
+        .message-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 0.5rem 0;
+        }
+
+        .message-content table th,
+        .message-content table td {
+            border: 1px solid #e0e0e0;
+            padding: 0.5rem;
+            text-align: left;
+        }
+
+        .message-content table th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+
+        /* Special badges */
+        .ticket-badge {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin: 0.2rem;
+        }
+
+        .priority-high { background: #f44336; }
+        .priority-medium { background: #ff9800; }
+        .priority-low { background: #4caf50; }
+
+        .category-badge {
+            display: inline-block;
+            background: #2196f3;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin: 0.2rem;
+        }
+
+        /* Cache indicator */
+        .cache-indicator {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 5px rgba(102, 126, 234, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 15px rgba(102, 126, 234, 0.8);
+            }
+        }
+
+        /* Typing cursor animation */
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background-color: #333;
+            margin-left: 2px;
+            animation: blink 0.7s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% {
+                opacity: 1;
+            }
+            50%, 100% {
+                opacity: 0;
+            }
+        }
+
+        /* Hover effect for clickable typing message */
+        .message-content[style*="cursor: pointer"]:hover {
+            background: rgba(0, 123, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .typing-indicator {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid #e8e8e8;
+            padding: 1.2rem 1.5rem;
+            border-radius: 20px;
+            border-bottom-left-radius: 6px;
+            display: none;
+            margin-left: 45px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .typing-indicator.active {
+            display: block;
+            animation: messageSlideIn 0.4s ease-out;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .typing-dots span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .chat-input-container {
+            padding: 1.5rem 2rem 2rem;
+            background: white;
+            border-top: 1px solid #f0f0f0;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 2px solid #e8e8e8;
+            border-radius: 25px;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            outline: none;
+            resize: none;
+            font-family: inherit;
+            max-height: 120px;
+            min-height: 52px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 1rem 2rem;
+            margin-left: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 100px;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .send-button:disabled {
+            background: linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .session-controls {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(108, 117, 125, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #5a6268 0%, #4e555b 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .welcome-message h3 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .example-questions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .example-question {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        .example-question:hover {
+            background: #e9ecef;
+        }
+
+        .timestamp {
+            font-size: 0.7rem;
+            color: #999;
+            margin-top: 0.5rem;
+            text-align: right;
+            opacity: 0.6;
+            font-weight: 300;
+        }\n\n        .message.user .timestamp {\n            color: rgba(255, 255, 255, 0.8);\n        }
+
+        /* Scrollbar styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b3fa0 100%);
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .message {
+                max-width: 85%;
+            }
+
+            .admin-link {
+                display: none;
+            }
+        }
+
+        /* Ticket Modal Styles */
+        .ticket-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .ticket-modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .ticket-modal-header {
+            background: #ffffff;
+            color: #333;
+            padding: 1.5rem;
+            border-radius: 8px 8px 0 0;
+            border-bottom: 1px solid #dee2e6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ticket-modal-header h3 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .ticket-close {
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+            transition: opacity 0.3s;
+        }
+
+        .ticket-close:hover {
+            opacity: 0.7;
+        }
+
+        .ticket-form-group {
+            margin-bottom: 1.5rem;
+            padding: 0 1.5rem;
+        }
+
+        .ticket-form-group:first-of-type {
+            margin-top: 1.5rem;
+        }
+
+        .ticket-form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .ticket-form-group input,
+        .ticket-form-group textarea,
+        .ticket-form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .ticket-form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .ticket-form-group input:focus,
+        .ticket-form-group textarea:focus,
+        .ticket-form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .ticket-form-actions {
+            padding: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Ticket confirmation styles */
+        .ticket-confirmation {
+            background: #f8f9fa !important;
+            border: 2px solid #dee2e6;
+            padding: 1rem;
+            border-radius: 12px;
+            margin: 0.5rem 0;
+        }
+
+        .ticket-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 120px;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .voice-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s;
+            margin-left: 0.5rem;
+        }
+
+        .voice-btn:hover {
+            background: #218838;
+            transform: scale(1.05);
+        }
+
+        .voice-btn.recording {
+            background: #dc3545;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .voice-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+        }
+
+        .voice-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .voice-toggle input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .voice-status {
+            font-size: 0.8rem;
+            color: #6c757d;
+            font-style: italic;
+            padding: 0.25rem 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>Troubleshoot Bot</h1>
+            <p>Technical Support Assistant</p>
+            <a href="/admin" class="admin-link">Admin Panel</a>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message" id="welcomeMessage">
+                <h3>Welcome! How can I help you today?</h3>
+                <p>I'm here to help you troubleshoot technical issues. Ask me about any problems you're experiencing.</p>
+                
+                <div class="example-questions">
+                    <div class="example-question" onclick="askQuestion('My computer is running very slowly')">
+                        "My computer is running very slowly"
+                    </div>
+                    <div class="example-question" onclick="askQuestion('I can\'t connect to the internet')">
+                        "I can't connect to the internet"
+                    </div>
+                    <div class="example-question" onclick="askQuestion('My email is not working')">
+                        "My email is not working"
+                    </div>
+                    <div class="example-question" onclick="askQuestion('How do I backup my files?')">
+                        "How do I backup my files?"
+                    </div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <div class="voice-controls">
+                <div class="voice-toggle">
+                    <input type="checkbox" id="voiceOutputToggle" checked>
+                    <label for="voiceOutputToggle">🔊 Voice Response</label>
+                </div>
+                <span class="voice-status" id="voiceStatus"></span>
+            </div>
+            
+            <div class="session-controls">
+                <button class="btn-secondary" onclick="newSession()">New Chat</button>
+                <button class="btn-secondary" onclick="loadChatHistory()">Chat History</button>
+                <button class="btn-secondary" onclick="raiseTicketRequest()">Raise Ticket</button>
+            </div>
+            
+            <div class="chat-input-wrapper">
+                <textarea 
+                    id="messageInput" 
+                    class="chat-input" 
+                    placeholder="Describe your technical issue or click the mic..."
+                    rows="1"
+                ></textarea>
+                <button id="voiceButton" class="voice-btn" onclick="toggleVoiceInput()" title="Voice Input">
+                    🎤
+                </button>
+                <button id="sendButton" class="send-button" onclick="sendMessage()">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+        let currentSessionId = localStorage.getItem('currentSessionId') || null;
+        const USER_ID = 'demo_user';
+
+        // Voice functionality
+        let recognition = null;
+        let isRecording = false;
+        let synthesis = window.speechSynthesis;
+        
+        // Initialize speech recognition
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+            
+            recognition.onstart = function() {
+                isRecording = true;
+                document.getElementById('voiceButton').classList.add('recording');
+                updateVoiceStatus('Listening...');
+            };
+            
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('messageInput').value = transcript;
+                document.getElementById('sendButton').disabled = false;
+                updateVoiceStatus('Sending message...');
+                // Auto-send after a brief delay
+                setTimeout(() => {
+                    sendMessage();
+                    updateVoiceStatus('');
+                }, 500);
+            };
+            
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                updateVoiceStatus('Error: ' + event.error);
+                setTimeout(() => updateVoiceStatus(''), 3000);
+            };
+            
+            recognition.onend = function() {
+                isRecording = false;
+                document.getElementById('voiceButton').classList.remove('recording');
+            };
+        } else {
+            console.warn('Speech recognition not supported');
+        }
+        
+        function toggleVoiceInput() {
+            if (!recognition) {
+                alert('Speech recognition is not supported in your browser. Please use Chrome, Edge, or Safari.');
+                return;
+            }
+            
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+        
+        function updateVoiceStatus(message) {
+            document.getElementById('voiceStatus').textContent = message;
+        }
+        
+        function speakText(text) {
+            const voiceEnabled = document.getElementById('voiceOutputToggle').checked;
+            if (!voiceEnabled || !synthesis) return;
+            
+            // Cancel any ongoing speech
+            synthesis.cancel();
+            
+            // Clean markdown and special characters from text
+            const cleanText = text
+                .replace(/\*\*/g, '')
+                .replace(/\*/g, '')
+                .replace(/\#/g, '')
+                .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
+                .replace(/```[\s\S]*?```/g, '')
+                .replace(/`([^`]+)`/g, '$1');
+            
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+            
+            synthesis.speak(utterance);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            initializeSession();
+        });
+
+        function setupEventListeners() {
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+
+            // Auto-resize textarea
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+
+            // Send on Enter (but not Shift+Enter)
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Enable/disable send button
+            messageInput.addEventListener('input', function() {
+                sendButton.disabled = this.value.trim() === '';
+            });
+
+            // Initial state
+            sendButton.disabled = true;
+        }
+
+        async function initializeSession() {
+            console.log('Initializing session. Current session ID:', currentSessionId);
+            if (currentSessionId) {
+                // Load existing session
+                console.log('Loading existing session...');
+                await loadChatHistory();
+            } else {
+                // Show welcome message for new users
+                console.log('No existing session, showing welcome');
+                showWelcomeMessage();
+            }
+        }
+
+        function saveSessionId(sessionId) {
+            console.log('Saving session ID:', sessionId);
+            currentSessionId = sessionId;
+            localStorage.setItem('currentSessionId', sessionId);
+        }
+
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message) return;
+
+            console.log('Sending message with session ID:', currentSessionId);
+
+            // Clear input and hide welcome
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            document.getElementById('sendButton').disabled = true;
+            hideWelcomeMessage();
+
+            // Add user message
+            addMessage('user', message);
+            
+            // Show typing indicator
+            showTypingIndicator();
+
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        session_id: currentSessionId,
+                        user_id: USER_ID
+                    })
+                });
+
+                const data = await response.json();
+                console.log('Chat response:', data);
+
+                if (response.ok) {
+                    saveSessionId(data.session_id);
+                    
+                    // Handle different response types
+                    if (data.response_type === 'ticket_preparation') {
+                        addMessage('assistant', data.response);
+                        speakText(data.response); // Voice output
+                        // Add confirmation buttons
+                        addTicketConfirmationButtons(data.ticket_details);
+                    } else if (data.response_type === 'ticket_created') {
+                        addMessage('assistant', data.response);
+                        speakText(data.response); // Voice output
+                    } else {
+                        // Regular text response
+                        addMessage('assistant', data.response);
+                        speakText(data.response); // Voice output
+                    }
+                } else {
+                    addMessage('system', `Error: ${data.detail || 'Something went wrong'}`);
+                }
+            } catch (error) {
+                console.error('Error sending message:', error);
+                addMessage('system', `Connection error: ${error.message}`);
+            } finally {
+                hideTypingIndicator();
+            }
+        }
+
+        function addMessage(role, content, useTypingAnimation = true) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            // Create message content wrapper
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            // For assistant messages, use typing animation
+            if ((role === 'assistant' || role === 'system') && useTypingAnimation) {
+                // Insert empty message first
+                messageDiv.appendChild(contentDiv);
+                
+                // Add cache indicator if present
+                if (content.includes('[Cached response')) {
+                    const cacheIndicator = document.createElement('div');
+                    cacheIndicator.className = 'cache-indicator';
+                    cacheIndicator.innerHTML = '⚡ Fast Response - Retrieved from Memory';
+                    messageDiv.appendChild(cacheIndicator);
+                }
+                
+                // Add timestamp
+                const timestamp = document.createElement('div');
+                timestamp.className = 'timestamp';
+                timestamp.textContent = new Date().toLocaleTimeString();
+                messageDiv.appendChild(timestamp);
+                
+                // Insert before typing indicator
+                const typingIndicator = document.getElementById('typingIndicator');
+                messagesContainer.insertBefore(messageDiv, typingIndicator);
+                
+                // Start typing animation
+                typewriterEffect(contentDiv, content, role);
+            } else {
+                // Instant display for user messages
+                contentDiv.textContent = content;
+                messageDiv.appendChild(contentDiv);
+                
+                // Add timestamp
+                const timestamp = document.createElement('div');
+                timestamp.className = 'timestamp';
+                timestamp.textContent = new Date().toLocaleTimeString();
+                messageDiv.appendChild(timestamp);
+                
+                // Insert before typing indicator
+                const typingIndicator = document.getElementById('typingIndicator');
+                messagesContainer.insertBefore(messageDiv, typingIndicator);
+            }
+            
+            // Scroll to bottom with smooth animation
+            setTimeout(() => {
+                messagesContainer.scrollTo({
+                    top: messagesContainer.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }, 100);
+        }
+
+        function typewriterEffect(element, content, role) {
+            // Parse markdown first
+            let htmlContent = '';
+            try {
+                htmlContent = marked.parse(content);
+            } catch (e) {
+                // Fallback to formatted text
+                htmlContent = content.replace(/(\d+\.\s)/g, '<br>$1').replace(/^<br>/, '');
+            }
+            
+            // Create a temporary div to parse HTML
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlContent;
+            
+            // Get the plain text for typing
+            const plainText = tempDiv.textContent || tempDiv.innerText;
+            
+            let index = 0;
+            const speed = 15; // milliseconds per character (adjust for faster/slower typing)
+            const messagesContainer = document.getElementById('chatMessages');
+            let isSkipped = false;
+            let typingInterval;
+            
+            // Add blinking cursor
+            const cursor = document.createElement('span');
+            cursor.className = 'typing-cursor';
+            element.appendChild(cursor);
+            
+            // Click to skip animation
+            const skipAnimation = () => {
+                isSkipped = true;
+                if (typingInterval) clearTimeout(typingInterval);
+                cursor.remove();
+                element.innerHTML = htmlContent;
+                messagesContainer.scrollTo({
+                    top: messagesContainer.scrollHeight,
+                    behavior: 'smooth'
+                });
+                element.removeEventListener('click', skipAnimation);
+            };
+            
+            element.addEventListener('click', skipAnimation);
+            element.style.cursor = 'pointer';
+            element.title = 'Click to skip animation';
+            
+            function type() {
+                if (isSkipped) return;
+                
+                if (index < plainText.length) {
+                    // Add character by character before cursor
+                    const textNode = document.createTextNode(plainText.substring(0, index + 1));
+                    element.textContent = '';
+                    element.appendChild(textNode);
+                    element.appendChild(cursor);
+                    index++;
+                    
+                    // Auto-scroll as text appears
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    
+                    typingInterval = setTimeout(type, speed);
+                } else {
+                    // Typing complete - remove cursor and render full markdown
+                    cursor.remove();
+                    element.innerHTML = htmlContent;
+                    element.style.cursor = 'default';
+                    element.title = '';
+                    messagesContainer.scrollTo({
+                        top: messagesContainer.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }
+            }
+            
+            type();
+        }
+
+        function addTicketConfirmationButtons(ticketDetails) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const buttonDiv = document.createElement('div');
+            buttonDiv.className = 'message system ticket-confirmation';
+            
+            buttonDiv.innerHTML = `
+                <div class="ticket-actions">
+                    <button class="btn btn-primary" onclick="confirmTicketCreation()">Create Ticket</button>
+                    <button class="btn btn-secondary" onclick="editTicketDetails()">Edit Details</button>
+                    <button class="btn btn-danger" onclick="cancelTicketCreation()">Cancel</button>
+                </div>
+            `;
+            
+            // Store ticket details for later use
+            buttonDiv.dataset.ticketDetails = JSON.stringify(ticketDetails);
+            
+            // Insert before typing indicator
+            const typingIndicator = document.getElementById('typingIndicator');
+            messagesContainer.insertBefore(buttonDiv, typingIndicator);
+            
+            // Scroll to bottom
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function confirmTicketCreation() {
+            // Send confirmation message
+            const messageInput = document.getElementById('messageInput');
+            messageInput.value = 'Yes, confirm and create the ticket';
+            sendMessage();
+            
+            // Remove confirmation buttons
+            const confirmationDiv = document.querySelector('.ticket-confirmation');
+            if (confirmationDiv) {
+                confirmationDiv.remove();
+            }
+        }
+
+        function editTicketDetails() {
+            // Send message asking to modify details
+            const messageInput = document.getElementById('messageInput');
+            messageInput.value = 'I would like to modify the ticket details. Can you help me edit them?';
+            sendMessage();
+            
+            // Remove confirmation buttons
+            const confirmationDiv = document.querySelector('.ticket-confirmation');
+            if (confirmationDiv) {
+                confirmationDiv.remove();
+            }
+        }
+
+        function cancelTicketCreation() {
+            // Send cancellation message
+            const messageInput = document.getElementById('messageInput');
+            messageInput.value = 'Cancel the ticket creation';
+            sendMessage();
+            
+            // Remove confirmation buttons
+            const confirmationDiv = document.querySelector('.ticket-confirmation');
+            if (confirmationDiv) {
+                confirmationDiv.remove();
+            }
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').classList.add('active');
+            const messagesContainer = document.getElementById('chatMessages');
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').classList.remove('active');
+        }
+
+        function hideWelcomeMessage() {
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            if (welcomeMessage) {
+                welcomeMessage.style.display = 'none';
+            }
+        }
+
+        function showWelcomeMessage() {
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            if (welcomeMessage) {
+                welcomeMessage.style.display = 'block';
+            }
+        }
+
+        function askQuestion(question) {
+            document.getElementById('messageInput').value = question;
+            document.getElementById('sendButton').disabled = false;
+            sendMessage();
+        }
+
+        function newSession() {
+            // Clear localStorage
+            localStorage.removeItem('currentSessionId');
+            currentSessionId = null;
+            
+            const messagesContainer = document.getElementById('chatMessages');
+            
+            // Clear all messages except welcome and typing indicator
+            const messages = messagesContainer.querySelectorAll('.message');
+            messages.forEach(message => {
+                message.remove();
+            });
+            
+            // Show welcome message again
+            showWelcomeMessage();
+            
+            addMessage('system', 'Started new chat session');
+        }
+
+        async function loadChatHistory() {
+            if (!currentSessionId) {
+                console.log('No session ID found');
+                showWelcomeMessage();
+                return;
+            }
+
+            try {
+                console.log('Loading chat history for session:', currentSessionId);
+                const response = await fetch(`${API_BASE}/chat/${currentSessionId}/history`);
+                const data = await response.json();
+
+                if (response.ok && data.messages && data.messages.length > 0) {
+                    console.log('Found messages:', data.messages.length);
+                    hideWelcomeMessage();
+                    
+                    // Clear existing messages first (except system messages)
+                    const messagesContainer = document.getElementById('chatMessages');
+                    const existingMessages = messagesContainer.querySelectorAll('.message:not(.system)');
+                    existingMessages.forEach(message => message.remove());
+                    
+                    // Add historical messages
+                    data.messages.forEach(msg => {
+                        addMessageWithoutTimestamp(msg.role, msg.content);
+                    });
+                    
+                    // Add a system message to indicate restoration
+                    addMessage('system', `Restored conversation with ${data.messages.length} messages`);
+                    
+                    // Scroll to bottom
+                    const messagesContainer2 = document.getElementById('chatMessages');
+                    messagesContainer2.scrollTop = messagesContainer2.scrollHeight;
+                } else {
+                    console.log('No messages found');
+                    showWelcomeMessage();
+                }
+            } catch (error) {
+                console.error('Error loading chat history:', error);
+                addMessage('system', `Error loading chat history: ${error.message}`);
+                showWelcomeMessage();
+            }
+        }
+
+        function addMessageWithoutTimestamp(role, content) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            // Format content for better readability
+            let formattedContent = content;
+            if (role === 'assistant') {
+                // Add basic formatting for numbered steps
+                formattedContent = content.replace(/(\d+\.\s)/g, '<br>$1');
+                formattedContent = formattedContent.replace(/^<br>/, ''); // Remove leading break
+            }
+            
+            messageDiv.innerHTML = formattedContent;
+            
+            // Insert before typing indicator
+            const typingIndicator = document.getElementById('typingIndicator');
+            messagesContainer.insertBefore(messageDiv, typingIndicator);
+        }
+
+        // Ticket Functions
+        function raiseTicketRequest() {
+            // Send a special message to trigger ticket preparation
+            const messageInput = document.getElementById('messageInput');
+            messageInput.value = 'RAISE_TICKET_REQUEST';
+            sendMessage();
+        }
+
+        // Ticket Modal Functions (keeping for potential future use)
+        function openTicketModal() {
+            document.getElementById('ticketModal').style.display = 'flex';
+        }
+
+        function closeTicketModal() {
+            document.getElementById('ticketModal').style.display = 'none';
+            document.getElementById('ticketForm').reset();
+        }
+
+        async function submitTicket() {
+            const form = document.getElementById('ticketForm');
+            const formData = new FormData(form);
+            
+            const ticketData = {
+                session_id: currentSessionId,
+                user_id: USER_ID,
+                problem_summary: formData.get('problem_summary'),
+                category: formData.get('category'),
+                priority: formData.get('priority')
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/tickets/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(ticketData)
+                });
+
+                if (response.ok) {
+                    const ticket = await response.json();
+                    addMessage('assistant', `I've created a support ticket for you.\n\n**Ticket ID:** ${ticket.ticket_id}\n**Problem:** ${ticket.problem_summary}\n**Priority:** ${ticket.priority}\n\nOur support team will review your ticket and get back to you soon.`, new Date());
+                    closeTicketModal();
+                } else {
+                    throw new Error('Failed to create ticket');
+                }
+            } catch (error) {
+                console.error('Error creating ticket:', error);
+                alert('Failed to create ticket. Please try again.');
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('ticketModal');
+            if (event.target === modal) {
+                closeTicketModal();
+            }
+        }
+    </script>
+
+    <!-- Ticket Modal -->
+    <div id="ticketModal" class="ticket-modal">
+        <div class="ticket-modal-content">
+            <div class="ticket-modal-header">
+                <h3>🎫 Create Support Ticket</h3>
+                <span class="ticket-close" onclick="closeTicketModal()">&times;</span>
+            </div>
+            <form id="ticketForm" onsubmit="event.preventDefault(); submitTicket();">
+                <div class="ticket-form-group">
+                    <label for="problem_summary">Problem Description:</label>
+                    <textarea id="problem_summary" name="problem_summary" required placeholder="Describe your issue in detail..."></textarea>
+                </div>
+                <div class="ticket-form-group">
+                    <label for="category">Category:</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select a category</option>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Software">Software</option>
+                        <option value="Network">Network</option>
+                        <option value="General">General</option>
+                    </select>
+                </div>
+                <div class="ticket-form-group">
+                    <label for="priority">Priority:</label>
+                    <select id="priority" name="priority" required>
+                        <option value="">Select priority</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="ticket-form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeTicketModal()">Cancel</button>
+                    <button type="submit" class="btn-primary">Create Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
